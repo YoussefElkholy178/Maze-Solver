@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Four Ways to Leave a Maze – AIM 315</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f0e8;--fg:#1a1f2b;--mute:#5d6575;--card:#fbf9f4;--line:#d9d2c3;--wall:#1a1f2b;--open:#fbf9f4;--vis:#a9cfe8;--path:#d7263d;--s:#1b998b;--g:#f08a24;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11141b;--fg:#ece9e1;--mute:#9aa3b5;--card:#1a1e28;--line:#2e3545;--wall:#05070b;--open:#232837;--vis:#35597f}}
+:root[data-theme="dark"]{--bg:#11141b;--fg:#ece9e1;--mute:#9aa3b5;--card:#1a1e28;--line:#2e3545;--wall:#05070b;--open:#232837;--vis:#35597f}
+html{scroll-padding-top:calc(60px + env(safe-area-inset-top,0px));scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 'Public Sans',system-ui,sans-serif}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(2.4rem,6vw,4.2rem);letter-spacing:-.02em}h2{font-size:2rem}h3{font-size:1.4rem}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:6px 18px;flex-wrap:wrap;font-size:.92rem}
+nav a{color:var(--fg);text-decoration:none;font-weight:600}nav a:hover{color:var(--path)}
+section{max-width:1040px;margin:0 auto;padding:56px 18px 8px}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center;padding-top:36px}
+.sub{color:var(--mute);max-width:46ch}
+canvas{width:100%;height:auto;aspect-ratio:1;border:2px solid var(--wall);display:block;background:var(--open)}
+.cap{font-size:.88rem;color:var(--mute);margin:6px 0 0;min-height:1.4em}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);padding:14px 16px}
+.card h3{font-size:1.15rem;margin-bottom:.3em}.card p,.card ul{margin:0;font-size:.95rem}.card ul{padding-left:18px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}dt{font-weight:600}dd{margin:0}
+.alg{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:28px 0;border-top:1px solid var(--line);align-items:start}
+.tag{display:inline-block;border:1px solid var(--fg);padding:1px 10px;font-size:.82rem;margin-bottom:8px}
+pre{background:var(--card);border:1px solid var(--line);padding:10px 12px;overflow-x:auto;font-size:.85rem;line-height:1.45;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+.tw{overflow-x:auto}tbody tr.r{cursor:pointer}tbody tr.r:hover{background:var(--card)}
+button,select{font:inherit;padding:8px 14px;border:1px solid var(--fg);background:var(--card);color:var(--fg);cursor:pointer}
+button.go{background:var(--path);border-color:var(--path);color:#fff;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}
+.lab{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+.lg span{display:inline-block;width:13px;height:13px;margin:0 4px -2px 12px;border:1px solid var(--line)}
+footer{max-width:1040px;margin:40px auto 0;padding:24px 18px 40px;border-top:1px solid var(--line);color:var(--mute);font-size:.9rem}
+.rv{opacity:0;transform:translateY(30px);transition:opacity .8s ease,transform .8s ease}.rv.in{opacity:1;transform:none}
+#pb{position:fixed;top:0;left:0;height:3px;width:0;background:var(--path);z-index:20}
+nav a.on{color:var(--path);box-shadow:0 2px 0 var(--path)}
+.fig{display:block;width:100%;height:auto;margin-top:12px;background:var(--card);border:1px solid var(--line)}
+.fig text{fill:var(--fg);font:600 11px 'Public Sans',sans-serif}.fig .c{text-anchor:middle}.fig .m{fill:var(--mute);font-weight:400}
+.fig .ln{stroke:var(--fg);fill:none;stroke-width:2}.fig .pa{stroke:var(--path);fill:none;stroke-width:3;stroke-dasharray:6 6;animation:fl 1.2s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-24}}
+@keyframes rg{0%{r:6;opacity:.9}100%{r:110;opacity:0}}
+.ring{fill:none;stroke:var(--vis);stroke-width:5;animation:rg 3s ease-out infinite}
+@keyframes gr{0%{transform:scaleX(0)}35%,100%{transform:scaleX(1)}}
+.gr{transform-box:fill-box;transform-origin:0 50%;animation:gr 4s ease-in-out infinite;fill:var(--vis);stroke:var(--fg);stroke-width:1.5}
+.bar{height:14px;background:var(--path);width:0;transition:width 1.3s ease .2s}.in .bar{width:var(--w)}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.fig *{animation:none!important}.bar{transition:none}}
+.lesson{max-width:780px;margin:0 0 38px}.lesson h3 small{display:block;font:600 .78rem 'Public Sans',sans-serif;color:var(--path);letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px}.lesson ul{padding-left:20px}
+.note{border-left:4px solid var(--s);background:var(--card);padding:10px 14px;margin:12px 0;font-size:.97rem}.note.rem{border-left-color:var(--path)}
+details{border:1px solid var(--line);background:var(--card);padding:8px 14px;margin:8px 0;max-width:780px}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}
+
+:root{--fr:#f5c26b}
+.ic{width:44px;height:44px;stroke:var(--path);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+.rm{margin-top:8px!important;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px}
+.hero{position:relative}.hero::before{content:'';position:absolute;inset:0;z-index:-1;opacity:.4;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:34px 34px;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.cue{margin-top:28px;color:var(--mute);font-size:.85rem;animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(6px)}}
+#tip{position:fixed;z-index:30;background:var(--fg);color:var(--bg);padding:4px 8px;font-size:.8rem;pointer-events:none}
+#rail{position:fixed;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:8}#rail a{width:10px;height:10px;border-radius:50%;border:2px solid var(--mute);background:var(--bg)}#rail a.on{background:var(--path);border-color:var(--path);transform:scale(1.3)}
+#hb,#th{padding:3px 10px}#hb{display:none}#th{margin-left:auto}
+pre{position:relative}.cp{position:absolute;top:6px;right:6px;padding:2px 8px;font-size:.75rem}.kw{color:var(--path)}
+@media(prefers-reduced-motion:reduce){.cue{animation:none}}
+@media(max-width:1100px){#rail{display:none}}
+@media(max-width:780px){#hb{display:inline-block}nav a{display:none;width:100%}nav.open a{display:block}.hero,.alg,.lab{grid-template-columns:1fr}}
+</style></head><body>
+<div id='pb'></div><div id='tip' style='display:none'></div><nav id='nv'><button id='hb' aria-label='Menu'>☰</button><a href="#top">Overview</a><a href="#agent">Agent &amp; PEAS</a><a href="#formulation">Formulation</a><a href="#notes">Course notes</a><a href="#bfs">BFS</a><a href="#astar">A*</a><a href="#ida">IDA*</a><a href="#hill">Hill Climbing</a><a href="#race">Race</a><a href="#lab">Try it</a><a href="#results">Results</a><button id='th' aria-label='Switch light or dark'>◐</button></nav>
+
+<section class="hero" id="top"><div>
+<h1>Four ways to leave a maze</h1>
+<p class="sub">AIM 315 – Intelligent Agent and Search Problem. One maze, one goal-based agent, four search algorithms: uninformed, informed, memory-bounded and local. Watch each one think, then run them yourself.</p>
+<p><a href="#race"><button class="go">Watch the race</button></a> <a href="#lab"><button>Open the lab</button></a></p><div class='cue'>scroll ↓</div></div>
+<div><canvas id="hero" width="420" height="420" role="img" aria-label="A maze being solved by different algorithms in turn"></canvas><p class="cap" id="heroName">&nbsp;</p></div></section>
+
+<section style='padding-top:24px'><div class='grid4'><div class='card'><h3 style='font-size:2.3rem' data-n='4'>0</h3><p>algorithms compared</p></div><div class='card'><h3 style='font-size:2.3rem' data-n='4'>0</h3><p>maze sizes tested</p></div><div class='card'><h3 style='font-size:2.3rem' data-n='200'>0</h3><p>random mazes solved</p></div><div class='card'><h3 style='font-size:2.3rem' data-n='100' data-s='%'>0</h3><p>agreement of the three optimal solvers</p></div></div></section>
+<section id="agent"><h2>The agent and its PEAS description</h2>
+<p>A <b>goal-based agent</b>: it perceives the maze, plans a full path with search, then follows it. The environment is fully observable, deterministic, static and discrete, so planning first works well.</p>
+<svg class='fig' viewBox='0 0 720 150' role='img' aria-label='Agent loop: percepts, search, actions'><defs><marker id='ah' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0 0L10 5L0 10z' style='fill:var(--path)'/></marker></defs><g class='ln'><rect x='10' y='45' width='120' height='60'/><rect x='190' y='45' width='110' height='60'/><rect x='340' y='45' width='150' height='60' style='stroke:var(--path)'/><rect x='530' y='45' width='110' height='60'/></g><path class='pa' marker-end='url(#ah)' d='M130 75H188'/><path class='pa' marker-end='url(#ah)' d='M300 75H338'/><path class='pa' marker-end='url(#ah)' d='M490 75H528'/><path class='pa' marker-end='url(#ah)' d='M640 75H700V132H70V107'/><text class='c' x='70' y='72'>Maze</text><text class='c m' x='70' y='88'>environment</text><text class='c' x='245' y='72'>Sensors</text><text class='c m' x='245' y='88'>cell, walls, goal</text><text class='c' x='415' y='72'>Search</text><text class='c m' x='415' y='88'>plan a path</text><text class='c' x='585' y='72'>Actuators</text><text class='c m' x='585' y='88'>Up Down Left Right</text><text class='c m' x='160' y='35'>percepts</text><text class='c m' x='360' y='125'>actions change the state</text></svg>
+<div class="grid4" style='margin-top:14px'>
+<div class="card"><h3>Performance</h3><p>Reach the goal (completeness), with the lowest path cost, the fewest expanded nodes and the shortest running time.</p></div>
+<div class="card"><h3>Environment</h3><p>A 2D grid maze with walls and open cells. Static, discrete, deterministic and fully observable.</p></div>
+<div class="card"><h3>Actuators</h3><p>Move Up, Move Down, Move Left, Move Right.</p></div>
+<div class="card"><h3>Sensors</h3><p>Current cell (row, column), whether each neighbour is a wall, and the position of the goal.</p></div></div></section>
+
+<section id="formulation"><h2>Problem formulation</h2>
+<svg class='fig' style='max-width:420px;margin:0 0 18px' viewBox='0 0 240 160' role='img' aria-label='Manhattan distance'><g class='ln' style='stroke:var(--line);stroke-width:1'><path d='M20 20H220M20 55H220M20 90H220M20 125H220M20 20V125M60 20V125M100 20V125M140 20V125M180 20V125M220 20V125'/></g><path class='pa' d='M20 20H220V125'/><circle cx='20' cy='20' r='7' style='fill:var(--s)'/><circle cx='220' cy='125' r='7' style='fill:var(--g)'/><text x='100' y='14'>|Δc|</text><text x='226' y='78'>|Δr|</text><text class='m' x='20' y='152'>h = |Δr| + |Δc|  (moves needed if no walls)</text></svg>
+<dl><dt>Initial state</dt><dd>The start cell (r<sub>s</sub>, c<sub>s</sub>), by default (1, 1).</dd>
+<dt>State space</dt><dd>Every open cell (r, c) of the grid.</dd>
+<dt>Actions</dt><dd>Up, Down, Left, Right, allowed only if the new cell is inside the grid and is not a wall.</dd>
+<dt>Goal test</dt><dd>The current cell equals the goal cell.</dd>
+<dt>Path cost</dt><dd>1 per move, so the cost is the number of steps.</dd>
+<dt>Heuristic</dt><dd>h(n) = |r − r<sub>g</sub>| + |c − c<sub>g</sub>| (Manhattan distance). It is <b>admissible</b> because no path can be shorter than the straight-line count of moves, and <b>consistent</b> because one move changes h by at most 1.</dd></dl></section>
+
+<section id='notes'><h2>Course notes in brief</h2><p class='sub'>One short card per topic.</p><div class='grid4' id='nt' style='grid-template-columns:repeat(auto-fit,minmax(300px,1fr))'></div></section>
+
+<section><h2>The four algorithms</h2><p class="sub" style="max-width:70ch">Each figure below runs on the same 15×15 maze. Light blue cells are expanded nodes, the red trail is the solution found.</p>
+
+<article class="alg" id="bfs"><div><span class="tag">Uninformed</span><h3>Breadth-First Search</h3>
+<p>BFS explores the maze in rings around the start, like water spreading. It takes the oldest cell from a FIFO queue, expands it, and adds its unseen neighbours at the back. It knows nothing about where the goal is.</p>
+<pre>queue ← [start]
+while queue not empty:
+  cell ← queue.pop_front()
+  if cell is goal: return path
+  push unseen neighbours</pre>
+<table><tbody><tr><th>Complete</th><td>Yes</td><th>Optimal</th><td>Yes (unit costs)</td></tr><tr><th>Time</th><td>O(b<sup>d</sup>)</td><th>Space</th><td>O(b<sup>d</sup>)</td></tr></tbody></table></div>
+<div><canvas data-a="BFS" width="300" height="300"></canvas><p class="cap"></p><button data-p="BFS">Replay</button><svg class='fig' viewBox='0 0 300 130' role='img' aria-label='BFS spreads in rings'><circle class='ring' cx='50' cy='65' r='6'/><circle class='ring' cx='50' cy='65' r='6' style='animation-delay:1s'/><circle class='ring' cx='50' cy='65' r='6' style='animation-delay:2s'/><circle cx='50' cy='65' r='7' style='fill:var(--s)'/><circle cx='270' cy='65' r='7' style='fill:var(--g)'/><text class='m' x='10' y='122'>level 1 → level 2 → level 3 … (FIFO queue)</text></svg></div></article>
+
+<article class="alg" id="astar"><div><span class="tag">Informed</span><h3>A* Search</h3>
+<p>A* ranks every cell by f(n) = g(n) + h(n): the steps taken so far plus the Manhattan distance still to go. It always expands the most promising cell first, so it leans toward the goal instead of spreading in all directions.</p>
+<pre>open ← {start}   (ordered by f = g + h)
+while open not empty:
+  cell ← lowest f in open
+  if cell is goal: return path
+  update g of neighbours, push them</pre>
+<table><tbody><tr><th>Complete</th><td>Yes</td><th>Optimal</th><td>Yes (h admissible)</td></tr><tr><th>Time</th><td>Depends on h</td><th>Space</th><td>O(b<sup>d</sup>)</td></tr></tbody></table></div>
+<div><canvas data-a="A*" width="300" height="300"></canvas><p class="cap"></p><button data-p="A*">Replay</button><svg class='fig' viewBox='0 0 300 130' role='img' aria-label='A* cost is g plus h'><path class='pa' d='M30 70C100 70 130 30 270 30'/><circle cx='30' cy='70' r='7' style='fill:var(--s)'/><circle cx='270' cy='30' r='7' style='fill:var(--g)'/><rect x='30' y='95' width='100' height='14' style='fill:var(--s)'/><rect x='130' y='95' width='140' height='14' style='fill:var(--g)'/><text class='c' x='80' y='124'>g: steps so far</text><text class='c' x='200' y='124'>h: Manhattan distance left</text><text x='30' y='88'>f = g + h</text></svg></div></article>
+
+<article class="alg" id="ida"><div><span class="tag">Memory-bounded</span><h3>IDA* (Iterative Deepening A*)</h3>
+<p>IDA* runs a depth-first search that refuses to go past an f-cost limit. If the goal is not found, the limit is raised to the smallest f value that was cut off, and the search starts again. Only the current path is stored.</p>
+<pre>limit ← h(start)
+loop:
+  t ← dfs(start, g=0, limit)
+  if t is FOUND: return path
+  limit ← t   (smallest f above limit)</pre>
+<table><tbody><tr><th>Complete</th><td>Yes</td><th>Optimal</th><td>Yes (h admissible)</td></tr><tr><th>Time</th><td>Higher (repeats)</td><th>Space</th><td>O(d)</td></tr></tbody></table></div>
+<div><canvas data-a="IDA*" width="300" height="300"></canvas><p class="cap"></p><button data-p="IDA*">Replay</button><svg class='fig' viewBox='0 0 300 130' role='img' aria-label='IDA* raises its limit step by step'><text x='10' y='30'>limit 10</text><rect class='gr' x='80' y='18' width='70' height='16'/><text x='10' y='62'>limit 12</text><rect class='gr' x='80' y='50' width='120' height='16' style='animation-delay:.4s'/><text x='10' y='94'>limit 14</text><rect class='gr' x='80' y='82' width='200' height='16' style='animation-delay:.8s'/><text class='m' x='10' y='122'>no goal under the limit → raise it, search again</text></svg></div></article>
+
+<article class="alg" id="hill"><div><span class="tag">Local search</span><h3>Hill Climbing</h3>
+<p>Hill climbing keeps only the current cell. At each step it moves to the neighbour closest to the goal (lowest Manhattan distance), and it stops when no neighbour is an improvement. There is no frontier and no backtracking.</p>
+<pre>cell ← start
+while cell is not goal:
+  best ← neighbour with lowest h
+  if h(best) ≥ h(cell): FAIL (local optimum)
+  cell ← best</pre>
+<table><tbody><tr><th>Complete</th><td>No</td><th>Optimal</th><td>Not guaranteed</td></tr><tr><th>Time</th><td>O(d)</td><th>Space</th><td>O(1)</td></tr></tbody></table></div>
+<div><canvas data-a="Hill Climbing" width="300" height="300"></canvas><p class="cap"></p><button data-p="Hill Climbing">Replay</button><svg class='fig' viewBox='0 0 300 140' role='img' aria-label='Hill climbing stops on a local peak'><path class='ln' d='M10 125C50 125 70 60 110 55C135 52 140 85 165 95C195 105 215 30 250 28C270 27 280 60 290 125'/><circle r='6' style='fill:var(--path)'><animateMotion dur='3.5s' repeatCount='indefinite' calcMode='linear' keyPoints='0;1;1' keyTimes='0;.7;1' path='M10 125C50 125 70 60 110 55'/></circle><text class='c' x='110' y='44'>local peak: stuck</text><text class='c' x='250' y='18'>goal</text><text class='m' x='10' y='138'>it only climbs, it never goes down to try another way</text></svg></div></article></section>
+
+<section id='race'><h2>Race: same maze, four algorithms</h2><p class='sub' style='max-width:70ch'>All four start together and expand one cell per tick. Fewer expansions means an earlier finish. Hill climbing usually stops early on a dead end.</p><div class='row'><button class='go' id='rs'>Start race</button><button id='rn2'>New maze</button></div><div class='grid4' id='rg'></div></section>
+<section id="lab"><h2>Try it yourself</h2>
+<p class="sub" style="max-width:70ch">Click the maze to draw or erase walls, or move the start and goal. Run one algorithm, or compare all four on the same maze. Click a table row to replay that result. Hover any cell to see g, h and f.</p>
+<div class="lab"><div><canvas id="L" width="504" height="504" style="cursor:pointer"></canvas>
+<p class="lg"><span style="background:var(--s)"></span>Start<span style="background:var(--g)"></span>Goal<span style="background:var(--vis)"></span>Expanded<span style="background:var(--fr)"></span>Frontier (BFS, A*)<span style="background:var(--path)"></span>Path</p></div>
+<div><div class="row" role="radiogroup" aria-label="Click action"><label><input type="radio" name="m" value="wall" checked> Wall</label><label><input type="radio" name="m" value="S"> Start</label><label><input type="radio" name="m" value="G"> Goal</label></div>
+<div class="row"><button id="nw">New maze</button><button id="cl">Clear walls</button></div>
+<div class="row"><select id="al" aria-label="Algorithm"></select><button class="go" id="rn">Run</button><button id="all">Compare all</button></div>
+<div class='row'><button id='pp'>Pause</button><button id='sb'>Step</button><input type='range' id='sl' min='0' max='0' value='0' aria-label='Timeline' style='flex:1;min-width:120px'></div>
+<div class="row"><label>Speed <input type="range" id="sp" min="0.5" max="6" step="0.5" value="1.5"></label></div>
+<div class="tw"><table><thead><tr><th>Algorithm</th><th>Cost</th><th>Expanded</th><th>ms</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div id='lb'></div><p class="cap" id="st">Press Run to start.</p></div></div></section>
+
+<section id="results"><h2>Experimental results</h2>
+<p>Each size was tested on 50 random mazes (start top-left, goal bottom-right). Cells show average expanded nodes and time, taken over the mazes the algorithm solved.</p>
+<div class="tw"><table id="rt"></table></div>
+<p class="cap">BFS, A* and IDA* always returned the same cost: 17.4, 56.6, 114.3 and 190.7 steps on average for the four sizes.</p>
+<div id='bars'></div><h3 style="margin-top:28px">Discussion</h3>
+<dl><dt>Quality</dt><dd>BFS, A* and IDA* are optimal and agree on every maze. Hill climbing solves only mazes where a straight descent exists.</dd>
+<dt>Nodes</dt><dd>A* expands about 24–34% fewer nodes than BFS. IDA* expands far more (71,074 on 41×41) because it repeats work.</dd>
+<dt>Memory</dt><dd>IDA* and hill climbing store almost nothing. BFS and A* store the whole frontier.</dd>
+<dt>Conclusion</dt><dd>A* is the best overall choice here. IDA* is for tight memory. Hill climbing shows why local search can get trapped.</dd></dl></section>
+<footer>AIM 315 – Artificial Intelligence Project · Maze solving with BFS, A*, IDA* and Hill Climbing.</footer>
+
+<script>
+const $=s=>document.querySelector(s),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,D=[[1,0],[-1,0],[0,1],[0,-1]];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mk(n,seed){const R=rng(seed||Math.random()*1e9|0),g=Array.from({length:n},()=>Array(n).fill(1));g[1][1]=0;const st=[[1,1]];
+ while(st.length){const[r,c]=st[st.length-1],o=[[0,2],[2,0],[0,-2],[-2,0]].map(([a,b])=>[r+a,c+b]).filter(([a,b])=>a>0&&b>0&&a<n-1&&b<n-1&&g[a][b]);
+  if(!o.length){st.pop();continue}const[a,b]=o[R()*o.length|0];g[(r+a)/2][(c+b)/2]=0;g[a][b]=0;st.push([a,b])}
+ for(let i=0;i<n;i++)g[1+R()*(n-2)|0][1+R()*(n-2)|0]=0;return{n,g,S:[1,1],G:[n-2,n-2]}}
+const nb=(m,r,c)=>D.map(([a,b])=>[r+a,c+b]).filter(([a,b])=>a>=0&&b>=0&&a<m.n&&b<m.n&&!m.g[a][b]);
+const hh=(m,r,c)=>Math.abs(r-m.G[0])+Math.abs(c-m.G[1]),gl=(m,r,c)=>r==m.G[0]&&c==m.G[1];
+const rec=(m,p,i)=>{const o=[];for(;i!=null;i=p.get(i))o.push([i/m.n|0,i%m.n]);return o.reverse()};
+const A={
+'BFS':m=>{const k=(r,c)=>r*m.n+c,q=[m.S],p=new Map([[k(...m.S),null]]),v=[];
+ for(let i=0;i<q.length;i++){const[r,c]=q[i];v.push([r,c]);if(gl(m,r,c))return{path:rec(m,p,k(r,c)),ex:v.length,v};
+  for(const[a,b]of nb(m,r,c))if(!p.has(k(a,b))){p.set(k(a,b),k(r,c));q.push([a,b])}}return{path:null,ex:v.length,v}},
+'A*':m=>{const k=(r,c)=>r*m.n+c,gc=new Map([[k(...m.S),0]]),p=new Map([[k(...m.S),null]]),cl=new Set,v=[];let o=[[hh(m,...m.S),...m.S]];
+ while(o.length){let b=0;for(let i=1;i<o.length;i++)if(o[i][0]<o[b][0])b=i;const[,r,c]=o.splice(b,1)[0],i=k(r,c);if(cl.has(i))continue;cl.add(i);v.push([r,c]);
+  if(gl(m,r,c))return{path:rec(m,p,i),ex:v.length,v};
+  for(const[a,bb]of nb(m,r,c)){const n=gc.get(i)+1,j=k(a,bb);if(!gc.has(j)||n<gc.get(j)){gc.set(j,n);p.set(j,i);o.push([n+hh(m,a,bb),a,bb])}}}
+ return{path:null,ex:v.length,v}},
+'IDA*':m=>{let ex=0;const vs=new Map,path=[m.S],on=new Set([m.S[0]*m.n+m.S[1]]);
+ const dfs=(r,c,g,lim)=>{const f=g+hh(m,r,c);if(f>lim)return f;if(++ex>3e5)return 1e9;vs.set(r*m.n+c,[r,c]);if(gl(m,r,c))return -1;let mn=1e9;
+  for(const[a,b]of nb(m,r,c)){const j=a*m.n+b;if(on.has(j))continue;on.add(j);path.push([a,b]);const t=dfs(a,b,g+1,lim);if(t==-1)return -1;if(t<mn)mn=t;path.pop();on.delete(j)}return mn};
+ let lim=hh(m,...m.S);while(lim<1e9&&ex<=3e5){const t=dfs(m.S[0],m.S[1],0,lim);if(t==-1)return{path:[...path],ex,v:[...vs.values()]};lim=t}
+ return{path:null,ex,v:[...vs.values()]}},
+'Hill Climbing':m=>{let cur=m.S,ex=0;const w=[cur],v=[cur];
+ while(!gl(m,...cur)){ex++;let b=null;for(const n of nb(m,...cur))if(hh(m,...n)<hh(m,...cur)&&(!b||hh(m,...n)<hh(m,...b)))b=n;
+  if(!b)return{path:null,ex,v};cur=b;w.push(b);v.push(b)}return{path:w,ex,v}}};
+function run(n,m){const t=performance.now(),o=A[n](m);o.ms=performance.now()-t;o.name=n;o.cost=o.path?o.path.length-1:null;return o}
+function draw(cv,m,r,up,pn){cv._s=[m,r,up,pn];const x=cv.getContext('2d'),z=cv.width/m.n,C={w:css('--wall'),o:css('--open'),v:css('--vis'),p:css('--path'),s:css('--s'),g:css('--g')};
+ for(let i=0;i<m.n;i++)for(let j=0;j<m.n;j++){x.fillStyle=m.g[i][j]?C.w:C.o;x.fillRect(j*z,i*z,z,z)}
+ if(r&&r.showFr){const vs=new Set,fr=new Set;for(let i=0;i<up;i++)vs.add(r.v[i][0]*m.n+r.v[i][1]);for(let i=0;i<up;i++)for(const[a,b]of nb(m,...r.v[i])){const k=a*m.n+b;if(!vs.has(k))fr.add(k)}x.fillStyle=css('--fr');fr.forEach(k=>x.fillRect((k%m.n)*z+1,(k/m.n|0)*z+1,z-2,z-2))}
+ if(r){x.fillStyle=C.v;for(let i=0;i<up;i++){const[a,b]=r.v[i];x.fillRect(b*z+1,a*z+1,z-2,z-2)}
+  if(r.path&&pn){x.fillStyle=C.p;for(let i=0;i<pn;i++){const[a,b]=r.path[i];x.fillRect(b*z+z*.2,a*z+z*.2,z*.6,z*.6)}}}
+ x.fillStyle=C.s;x.fillRect(m.S[1]*z+1,m.S[0]*z+1,z-2,z-2);x.fillStyle=C.g;x.fillRect(m.G[1]*z+1,m.G[0]*z+1,z-2,z-2)}
+function play(cv,m,r,sp,done){cancelAnimationFrame(cv._a);const tot=r.v.length,pl=r.path?r.path.length:0;let i=0;
+ if(RM){draw(cv,m,r,tot,pl);done&&done();return}
+ const a=Math.max(1,Math.ceil(tot/90*sp)),b=Math.max(1,Math.ceil(pl/40*sp));
+ (function f(){if(i<tot){i=Math.min(tot,i+a);draw(cv,m,r,i,0)}else if(i<tot+pl){i=Math.min(tot+pl,i+b);draw(cv,m,r,tot,i-tot)}else{done&&done();return}cv._a=requestAnimationFrame(f)})()}
+const msg=r=>r.path?`Solved · cost ${r.cost} · ${r.ex} expanded · ${r.ms.toFixed(2)} ms`:`Stuck or no path · ${r.ex} steps · ${r.ms.toFixed(2)} ms`;
+
+// hero
+const H=mk(21,12),hc=$('#hero'),names=Object.keys(A);let hi=0;
+function loop(){const n=names[hi++%4],r=run(n,H);$('#heroName').textContent=n+' — '+msg(r);play(hc,H,r,1,()=>{RM||setTimeout(loop,1600)})}
+draw(hc,H,null,0,0);loop();
+
+// per-algorithm figures
+const M=mk(15,5),seen=new Set;
+document.querySelectorAll('canvas[data-a]').forEach(cv=>{draw(cv,M,null,0,0)});
+function fig(n){const cv=document.querySelector(`canvas[data-a="${n}"]`),r=run(n,M);cv.nextElementSibling.textContent=msg(r);play(cv,M,r,1)}
+document.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>fig(b.dataset.p));
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!seen.has(e.target)){seen.add(e.target);fig(e.target.dataset.a)}}),{threshold:.6});
+document.querySelectorAll('canvas[data-a]').forEach(c=>io.observe(c));
+
+// lab
+let L=mk(21),res=[];const lc=$('#L');names.forEach(n=>$('#al').add(new Option(n,n)));
+const sp=()=>+$('#sp').value;
+function reset(){LP=null;res=[];$('#tb').innerHTML='';$('#st').textContent='Press Run to start.';draw(lc,L,null,0,0)}
+$('#nw').onclick=()=>{L=mk(21);reset()};
+$('#cl').onclick=()=>{const n=L.n;L.g=L.g.map((r,i)=>r.map((_,j)=>i==0||j==0||i==n-1||j==n-1?1:0));reset()};
+lc.onclick=e=>{const b=lc.getBoundingClientRect(),i=Math.floor((e.clientY-b.top)/b.height*L.n),j=Math.floor((e.clientX-b.left)/b.width*L.n),n=L.n;
+ if(i<0||j<0||i>=n||j>=n)return;const md=document.querySelector('input[name=m]:checked').value,s=L.S,g=L.G;
+ if(md=='wall'){if(!(i==s[0]&&j==s[1])&&!(i==g[0]&&j==g[1])&&i>0&&j>0&&i<n-1&&j<n-1)L.g[i][j]^=1}
+ else if(!L.g[i][j]){md=='S'?L.S=[i,j]:L.G=[i,j]}reset()};
+function show(sel){labChart();$('#tb').innerHTML=res.map((r,i)=>`<tr class="r" data-i="${i}" style="${i==sel?'background:var(--card)':''}"><td>${r.name}</td>`+(r.path?`<td>${r.cost}</td>`:'<td>none</td>')+`<td>${r.ex}</td><td>${r.ms.toFixed(2)}</td></tr>`).join('');
+ const r=res[sel];$('#st').textContent=r.name+' — '+msg(r);lp(r)}
+$('#rn').onclick=()=>{res=[run($('#al').value,L)];show(0)};
+$('#all').onclick=()=>{res=names.map(n=>run(n,L));show(1)};
+$('#tb').onclick=e=>{const t=e.target.closest('tr');if(t)show(+t.dataset.i)};
+draw(lc,L,null,0,0);
+
+// results
+const R={11:['50 / 0.57','35 / 0.24','103 / 0.56','14/50 solved'],21:['170 / 0.42','113 / 0.27','9,801 / 3.55','1/50 solved'],31:['351 / 0.33','261 / 0.30','41,913 / 13.26','0/50 solved'],41:['523 / 0.35','399 / 0.49','71,074 / 21.15','0/50 solved']};
+$('#rt').innerHTML='<thead><tr><th>Expanded nodes / ms</th>'+Object.keys(R).map(s=>`<th>${s}×${s}</th>`).join('')+'</tr></thead><tbody>'+names.map((n,i)=>`<tr><th>${n}</th>`+Object.values(R).map(v=>`<td>${v[i]}</td>`).join('')+'</tr>').join('')+'</tbody>';
+// charts
+const bd=(t,rows)=>`<h3 style='margin:24px 0 8px;font-size:1.1rem'>${t}</h3>`+rows.map(([n,v,w])=>`<div style='display:grid;grid-template-columns:120px 1fr 80px;gap:10px;align-items:center;margin:6px 0;font-size:.92rem'><span>${n}</span><div style='background:var(--card);border:1px solid var(--line)'><div class='bar' style='--w:${w}%'></div></div><span>${v}</span></div>`).join('');
+const lg=v=>Math.round(Math.log10(v)/5*100);
+$('#bars').innerHTML=bd('Expanded nodes on 41×41 mazes (log scale)',[['BFS','523',lg(523)],['A*','399',lg(399)],['IDA*','71,074',lg(71074)]])+bd('Hill climbing: share of mazes solved',[['11×11','28%',28],['21×21','2%',2],['31×31','0%',0],['41×41','0%',0]]);
+// ---- v3 additions ----
+let LP=null;
+const NT=[['M12 14h24v18H12zM18 22h4M28 22h4M24 14V8M20 8h8M16 32v6M32 32v6','Intelligent agent','Senses with sensors, acts with actuators. Ours is goal-based: it plans a whole path, then follows it. A reflex rule can loop forever in a maze with loops.','goal-based means it thinks ahead.'],
+['M8 8h32v32H8zM8 19h32M8 29h32M19 8v32M29 8v32','Task environment','The maze is fully observable, single-agent, deterministic, static, discrete and known: the easiest case, so the agent can plan first and act later.','easy environment, so offline planning works.'],
+['M14 40V8M14 8h22l-5 7 5 7H14','Problem formulation','Goal, then states and actions, then search, then execution. A solution is an action sequence; the optimal one has the lowest path cost.','initial state, actions, goal test, cost.'],
+['M24 8v8M24 16L12 28M24 16l12 12M12 28v10M36 28v10','How search works','Search grows a tree from the start. The frontier holds nodes waiting to be expanded; the explored set stops repeats. Algorithms differ only in which frontier node they pick next.','the choice rule is the algorithm.'],
+['M30 20a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM28 28l12 12','Uninformed vs informed','BFS knows only the rules and expands level by level, optimal with unit costs. A* ranks nodes by f = g + h. If h never overestimates (admissible), A* is optimal.','admissible h means optimal A*.'],
+['M12 12h24v24H12zM18 18h12v12H18zM18 6v6M30 6v6M18 36v6M30 36v6','Memory-bounded','BFS and A* store every node. IDA* keeps only the current path and repeats the search with a growing f-limit: O(d) memory, but loops make it re-expand cells.','IDA* buys memory with time.'],
+['M6 38C14 38 14 14 22 14S30 30 42 24','Local search','Keeps one state and moves to the best neighbour. Tiny memory, but it stops on local maxima. Fixes: random restarts, sideways moves, simulated annealing.','fast and tiny, but it can get trapped.'],
+['M10 38V24M20 38V14M30 38V28M40 38V18','Choosing','A* with a good heuristic and enough memory; BFS without a heuristic; IDA* when memory is tight; local search for huge spaces where good enough is fine.','pick by memory, heuristic and need for optimality.']];
+$('#nt').innerHTML=NT.map(n=>`<div class='card'><svg class='ic' viewBox='0 0 48 48'><path d='${n[0]}'/></svg><h3>${n[1]}</h3><p>${n[2]}</p><p class='rm'><b>Remember:</b> ${n[3]}</p></div>`).join('');
+const PI=['M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0zM32 24a8 8 0 1 1-16 0 8 8 0 0 1 16 0z','M8 8h32v32H8zM8 19h32M8 29h32M19 8v32M29 8v32','M24 6v36M6 24h36M24 6l-5 6M24 6l5 6M24 42l-5-6M24 42l5-6M6 24l6-5M6 24l6 5M42 24l-6-5M42 24l-6 5','M4 24C12 12 36 12 44 24 36 36 12 36 4 24zM30 24a6 6 0 1 1-12 0 6 6 0 0 1 12 0z'];
+document.querySelectorAll('#agent .grid4 .card').forEach((c,i)=>c.insertAdjacentHTML('afterbegin',`<svg class='ic' viewBox='0 0 48 48'><path d='${PI[i]}'/></svg>`));
+// race
+let RZ=mk(19);const rcv=()=>[...document.querySelectorAll('canvas[data-race]')];
+function rplay(cv,m,r,per,cap,rk){cancelAnimationFrame(cv._a);const t=r.v.length,pl=r.path?r.path.length:0;let i=0,p=0;(function f(){if(i<t){i=Math.min(t,i+per);draw(cv,m,r,i,0)}else if(p<pl){p=Math.min(pl,p+2);draw(cv,m,r,t,p)}else{cap.textContent=(r.path?'#'+(++rk.n)+' \u00b7 ':'')+msg(r);return}cv._a=requestAnimationFrame(f)})()}
+function rinit(){rcv().forEach(c=>{cancelAnimationFrame(c._a);draw(c,RZ,null,0,0);c.nextElementSibling.textContent=''})}
+$('#rg').innerHTML=names.map(n=>`<div><h3 style='font-size:1.05rem;margin-bottom:6px'>${n}</h3><canvas width='240' height='240' data-race='${n}'></canvas><p class='cap'></p></div>`).join('');
+$('#rs').onclick=()=>{rinit();const rk={n:0};rcv().forEach(c=>{const r=run(c.dataset.race,RZ),cap=c.nextElementSibling;if(RM){draw(c,RZ,r,r.v.length,r.path?r.path.length:0);cap.textContent=msg(r)}else rplay(c,RZ,r,2,cap,rk)})};
+$('#rn2').onclick=()=>{RZ=mk(19);rinit()};rinit();
+// lab: step controls
+function lpDraw(){if(!LP)return;const r=LP.r,t=r.v.length;r.showFr=(r.name=='BFS'||r.name=='A*');draw(lc,L,r,Math.min(LP.pos,t),Math.max(0,LP.pos-t));$('#sl').value=LP.pos}
+function lp(r){const t=r.v.length,pl=r.path?r.path.length:0;cancelAnimationFrame(lc._a);LP={r,pos:RM?t+pl:0,tot:t+pl,run:!RM};$('#sl').max=t+pl;$('#pp').textContent=RM?'Play':'Pause';lpDraw();if(!RM)tick()}
+function tick(){if(!LP||!LP.run)return;LP.pos=Math.min(LP.tot,LP.pos+Math.max(1,Math.ceil(LP.tot/110*sp())));lpDraw();if(LP.pos>=LP.tot){LP.run=false;$('#pp').textContent='Replay';return}lc._a=requestAnimationFrame(tick)}
+$('#pp').onclick=()=>{if(!LP)return;if(LP.pos>=LP.tot)LP.pos=0;LP.run=!LP.run;$('#pp').textContent=LP.run?'Pause':'Play';if(LP.run)tick()};
+$('#sb').onclick=()=>{if(!LP)return;LP.run=false;$('#pp').textContent='Play';LP.pos=Math.min(LP.tot,LP.pos+1);lpDraw()};
+$('#sl').oninput=e=>{if(!LP)return;LP.run=false;$('#pp').textContent='Play';LP.pos=+e.target.value;lpDraw()};
+// lab: compare chart and hover tooltip
+function labChart(){const g=(t,k,f)=>{const mx=Math.max(...res.map(r=>r.path?r[k]:0),1e-9);return bd(t,res.map(r=>[r.name,r.path?f(r[k]):'\u2013',r.path?Math.max(3,Math.round(Math.sqrt(r[k]/mx)*100)):0]))};
+ $('#lb').innerHTML=res.length>1?`<div class='in'>${g('Cost (steps)','cost',v=>v)+g('Expanded nodes','ex',v=>v)+g('Time (ms)','ms',v=>v.toFixed(2))}</div>`:''}
+function dist(m){const d=new Map([[m.S[0]*m.n+m.S[1],0]]),q=[m.S];for(let i=0;i<q.length;i++){const[r,c]=q[i];for(const[a,b]of nb(m,r,c)){const k=a*m.n+b;if(!d.has(k)){d.set(k,d.get(r*m.n+c)+1);q.push([a,b])}}}return d}
+lc.onmousemove=e=>{const b=lc.getBoundingClientRect(),i=Math.floor((e.clientY-b.top)/b.height*L.n),j=Math.floor((e.clientX-b.left)/b.width*L.n),t=$('#tip');
+ if(i<0||j<0||i>=L.n||j>=L.n||L.g[i][j]){t.style.display='none';return}
+ const d=dist(L).get(i*L.n+j),h=hh(L,i,j);t.textContent=d==null?`(${i},${j}) unreachable`:`(${i},${j})  g=${d}  h=${h}  f=${d+h}`;t.style.cssText=`display:block;left:${e.clientX+14}px;top:${e.clientY+14}px`};
+lc.onmouseleave=()=>$('#tip').style.display='none';
+// pseudo-code: keyword colours and copy button
+document.querySelectorAll('pre').forEach(p=>{const t=p.textContent;p.innerHTML=p.innerHTML.replace(/\b(while|if|return|loop|for each|FAIL|FOUND)\b/g,'<b class="kw">$1</b>');const b=document.createElement('button');b.className='cp';b.textContent='Copy';b.onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>b.textContent='Copied',()=>b.textContent='Copy failed');setTimeout(()=>b.textContent='Copy',1500)};p.appendChild(b)});
+// scroll effects
+function cnt(n){const t=+n.dataset.n,s=n.dataset.s||'';if(RM){n.textContent=t+s;return}let i=0;const f=()=>{i=Math.min(t,i+Math.max(1,t/40));n.textContent=Math.round(i)+s;if(i<t)requestAnimationFrame(f)};f()}
+const rvs=[...document.querySelectorAll('h2,.card,.alg,dl,.lab>div,.tw,.fig,pre,#bars,.sub,.lesson,.note')];
+rvs.forEach((e,i)=>{e.classList.add('rv');if(e.classList.contains('card'))e.style.transitionDelay=(i%4)*90+'ms'});
+const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target);const n=e.target.querySelector('[data-n]');if(n)cnt(n)}}),{threshold:.15});
+rvs.forEach(e=>{if(RM){e.classList.add('in')}else rio.observe(e)});
+if(RM)document.querySelectorAll('[data-n]').forEach(cnt);
+const secs=[...document.querySelectorAll('nav a')].map(a=>[a,document.querySelector(a.getAttribute('href'))]);
+function sc(){const y=scrollY,mx=document.documentElement.scrollHeight-innerHeight;$('#pb').style.width=(mx>0?y/mx*100:0)+'%';let cur=null;secs.forEach(([a,s])=>{if(s&&s.getBoundingClientRect().top<innerHeight*.35)cur=a});secs.forEach(([a])=>a.classList.toggle('on',a==cur));if(!RM)hc.style.transform=`translateY(${Math.min(y,600)*.06}px)`}
+addEventListener('scroll',sc,{passive:true});sc();
+
+$('#th').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dark?'light':'dark';document.querySelectorAll('canvas').forEach(c=>c._s&&draw(c,...c._s))};
+$('#hb').onclick=()=>$('#nv').classList.toggle('open');
+document.querySelectorAll('#nv a').forEach(a=>a.addEventListener('click',()=>$('#nv').classList.remove('open')));
+const rail=document.createElement('aside');rail.id='rail';secs.forEach(([a,x])=>{if(x){const l=document.createElement('a');l.href=a.getAttribute('href');l.title=a.textContent;rail.appendChild(l)}});document.body.appendChild(rail);
+addEventListener('scroll',()=>{const on=document.querySelector('#nv a.on');rail.querySelectorAll('a').forEach(l=>l.classList.toggle('on',!!on&&l.getAttribute('href')==on.getAttribute('href')))},{passive:true});
+</script></body></html>
